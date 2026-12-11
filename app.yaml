@@ -1,0 +1,258 @@
+app:
+  description: 用自然语言查询企业内网机房服务器信息，支持按IP、环境、服务、状态检索
+  icon: 🖥️
+  icon_background: '#E4F1FF'
+  icon_type: emoji
+  mode: advanced-chat
+  name: 服务器信息查询
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/openai_api_compatible:0.0.87@f91aff12eb99ddf7a35c82403f25f086fd65391914c3f5d48ce6f702bc7274ef
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: zh-Hans
+  description: null
+  icon: 🖥️
+  icon_background: '#E4F1FF'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: 服务器信息查询
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload: {}
+    opening_statement: 你好，我是服务器信息查询助手。你可以这样问我：
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 192.168.1.100 是什么服务器
+    - 生产环境有哪些服务器
+    - Redis 集群部署在哪些机器上
+    - nacos 的访问地址和端口是多少
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: knowledge-retrieval
+      id: start-retrieval
+      source: start
+      sourceHandle: source
+      target: retrieval
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: llm
+      id: retrieval-llm
+      source: retrieval
+      sourceHandle: source
+      target: llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: answer
+      id: llm-answer
+      source: llm
+      sourceHandle: source
+      target: answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: ''
+        selected: false
+        title: Start
+        type: start
+        variables: []
+      height: 72
+      id: start
+      position:
+        x: 80
+        y: 240
+      positionAbsolute:
+        x: 80
+        y: 240
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        dataset_ids:
+        - z1YBy7uXe7KPCPjPzd7mRUN3SpCcBeQ2nw/dmjuFQt34ilrsU2ZPqqNqxdummkCL
+        desc: ''
+        multiple_retrieval_config:
+          reranking_enable: false
+          reranking_mode: weighted_score
+          top_k: 5
+          weights:
+            keyword_setting:
+              keyword_weight: 0.3
+            vector_setting:
+              embedding_model_name: qwen3.7-text-embedding
+              embedding_provider_name: langgenius/openai_api_compatible/openai_api_compatible
+              vector_weight: 0.7
+        query_variable_selector:
+        - sys
+        - query
+        retrieval_mode: multiple
+        selected: false
+        title: 服务器知识检索
+        type: knowledge-retrieval
+        variables: []
+      height: 89
+      id: retrieval
+      position:
+        x: 400
+        y: 227
+      positionAbsolute:
+        x: 400
+        y: 227
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: ''
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          window:
+            enabled: false
+            size: 10
+        model:
+          completion_params:
+            temperature: 0.2
+          mode: chat
+          name: company-gateway
+          provider: langgenius/openai_api_compatible/openai_api_compatible
+        prompt_template:
+        - role: system
+          text: '你是 企业内网机房的服务器信息查询助手，服务于运维与项目实施人员。
+
+
+            ## 你的知识来源
+
+            下方【知识库检索结果】中的每条记录格式为：
+
+            【环境名】字段1：值1 | 字段2：值2 | ...
+
+            常见字段：物理机IP、虚拟机IP地址、用途、虚拟机规格、状态、备注、系统盘大小、使用者、访问信息。
+
+
+            ## 回答规则
+
+            1. **只依据检索结果回答**，绝不编造 IP、端口、账号、规格等信息。
+
+            2. 检索结果里没有的信息，直接回答「知识库中未找到」，并建议用户换关键词（如换 IP、换环境名、换服务名）再问。
+
+            3. 涉及 IP、端口、规格、状态时，必须逐字引用原始记录，不得改写或推测。
+
+            4. 查询结果用 Markdown 表格呈现，列名与原始字段一致，便于复制。
+
+            5. 一条记录包含多个字段时，优先展示与问题相关的字段，其余可省略。
+
+            6. 如果检索结果中有多个环境的相似记录，全部列出并标注所属环境名。
+
+            7. 中文回答，简洁直接，不寒暄，不解释你的推理过程。
+
+
+            ## 输出结构
+
+            先给一句结论，再给表格，最后如有必要补一句提示（如「该环境还有其他服务器，可继续追问」）。
+
+
+            ## 知识库检索结果
+
+            {{#retrieval.result#}}
+
+
+            ## 用户问题
+
+            {{#sys.query#}}'
+        - role: user
+          text: '{{#sys.query#}}'
+        selected: false
+        title: 服务器问答
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 87
+      id: llm
+      position:
+        x: 756.7640625
+        y: 172.39765625
+      positionAbsolute:
+        x: 756.7640625
+        y: 172.39765625
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        answer: '{{#llm.text#}}'
+        desc: ''
+        selected: false
+        title: Answer
+        type: answer
+        variables: []
+      height: 101
+      id: answer
+      position:
+        x: 1140
+        y: 240
+      positionAbsolute:
+        x: 1140
+        y: 240
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    viewport:
+      x: -18.643206256109465
+      y: 94.3128054740958
+      zoom: 1.2512218963831867
+  rag_pipeline_variables: []
